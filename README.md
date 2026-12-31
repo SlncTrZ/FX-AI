@@ -19,12 +19,14 @@ The diagram describes the production platform. This repository contains only the
 
 ## Run locally
 
-Python 3.12+ and pytest:
+Python 3.12+ (use an activated virtual environment). From the repository root, run the same commands in PowerShell or Bash:
 
-```bash
-python -m pip install pytest
-PYTHONPATH=src python -m pytest tests
+```sh
+python -m pip install pytest tzdata
+python -m pytest -o pythonpath=src tests
 ```
+
+The `tzdata` package supplies IANA time zones on systems such as Windows that do not ship the database.
 
 ## Scope and license
 

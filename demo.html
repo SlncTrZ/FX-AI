@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX-AI | Indicator Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b101a;--panel:#141e2c;--line:#26364a;--ink:#e9f1fb;--muted:#9eafc3;--cyan:#64d7c9;--amber:#f9c678}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}main{max-width:1100px;margin:auto;padding:38px 24px}header{display:flex;justify-content:space-between;align-items:baseline;gap:18px;flex-wrap:wrap}h1{font-size:clamp(27px,5vw,42px);letter-spacing:-.045em;margin:0}h1 b{color:var(--cyan)}small,.muted{color:var(--muted)}.badge{border:1px solid #477970;border-radius:20px;padding:5px 12px;color:var(--cyan);font-size:12px;letter-spacing:.07em}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:25px 0}.card,.panel{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px}.card strong{font-size:28px;font-variant-numeric:tabular-nums;display:block}.card label{color:var(--muted);font-size:12px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.controls{display:flex;align-items:center;gap:8px}button,select{border:1px solid var(--line);border-radius:7px;background:#1e2e42;color:var(--ink);font:inherit;padding:8px 10px}button:hover{border-color:var(--cyan);cursor:pointer}button:focus-visible,select:focus-visible{outline:2px solid var(--cyan)}h2{font-size:17px;margin:0}.legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin:12px 0}.dot{width:9px;height:9px;display:inline-block;border-radius:50%;margin-right:5px}svg{width:100%;height:auto;display:block;overflow:visible}footer{color:var(--muted);font-size:13px;margin-top:24px}a{color:var(--cyan)}@media(max-width:580px){main{padding:24px 14px}.grid{gap:8px}.card{padding:12px}.card strong{font-size:20px}.legend{gap:10px}}
+</style>
+<main>
+<header><div><small>FX-SUITE / PUBLIC SHOWCASE</small><h1><b>FX-AI</b> Indicator Lab</h1></div><span class="badge">SYNTHETIC DATA · OFFLINE</span></header>
+<p class="muted">Explore a reproducible price series and moving-average windows. No market feed, broker connection, or trading signals.</p>
+<section class="grid" aria-label="Indicator values">
+<div class="card"><label>SYNTHETIC CLOSE</label><strong id="close">—</strong><small>Arbitrary units</small></div>
+<div class="card"><label>SIMPLE MOVING AVERAGE</label><strong id="sma">—</strong><small id="periodLabel">20 samples</small></div>
+<div class="card"><label>RELATIVE STRENGTH INDEX</label><strong id="rsi">—</strong><small>14 samples · Wilder smoothing</small></div>
+</section>
+<section class="panel"><div class="top"><h2>Price and smoothing</h2><div class="controls"><label for="period">SMA window</label><select id="period"><option>10</option><option selected>20</option><option>30</option></select><button id="next">Next bar +</button><button id="reset">Reset</button></div></div>
+<div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>Close</span><span><i class="dot" style="background:var(--amber)"></i>SMA</span></div>
+<svg id="chart" viewBox="0 0 920 370" role="img" aria-label="Synthetic price and moving average chart"></svg>
+</section><footer>Illustrative JavaScript visualization of standard formulas. Numerical implementations and tests are available in the accompanying Python source. Not financial advice. <a href="README.md">Project overview</a></footer>
+</main>
+<script>
+const q=id=>document.getElementById(id),fmt=x=>x.toFixed(2),ns='http://www.w3.org/2000/svg';
+const value=i=>100+0.16*i+3.3*Math.sin(i*.18)+1.5*Math.sin(i*.61)+.8*Math.cos(i*1.71);
+let n=76;const period=q('period');
+function el(tag,attrs,parent){const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));parent.append(node);return node}
+function rsi(xs){let gain=0,loss=0;for(let i=1;i<=14;i++){let d=xs[i]-xs[i-1];gain+=Math.max(d,0);loss+=Math.max(-d,0)}gain/=14;loss/=14;for(let i=15;i<xs.length;i++){let d=xs[i]-xs[i-1];gain=(gain*13+Math.max(d,0))/14;loss=(loss*13+Math.max(-d,0))/14}return loss===0?(gain===0?50:100):100-100/(1+gain/loss)}
+function render(){const p=Number(period.value),xs=Array.from({length:n},(_,i)=>value(i)),mean=xs.map((_,i)=>i>=p-1?xs.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p:null),svg=q('chart');q('close').textContent=fmt(xs.at(-1));q('sma').textContent=fmt(mean.at(-1));q('rsi').textContent=fmt(rsi(xs));q('periodLabel').textContent=p+' samples';svg.replaceChildren();const x0=45,y0=20,w=820,h=300,lo=Math.floor(Math.min(...xs)-1),hi=Math.ceil(Math.max(...xs)+1),X=i=>x0+i*w/(n-1),Y=v=>y0+(hi-v)*h/(hi-lo);
+for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5,y=Y(v);el('line',{x1:x0,x2:x0+w,y1:y,y2:y,stroke:'#304258','stroke-dasharray':'3 6'},svg);el('text',{x:x0-9,y:y+4,fill:'#9eafc3','font-size':12,'text-anchor':'end'},svg).textContent=fmt(v)}
+for(let i=0;i<=4;i++){const j=Math.round((n-1)*i/4),x=X(j);el('line',{x1:x,x2:x,y1:y0,y2:y0+h,stroke:'#26364a'},svg);el('text',{x,y:y0+h+25,fill:'#9eafc3','font-size':12,'text-anchor':'middle'},svg).textContent='Bar '+(j+1)}
+for(const [series,color] of [[xs,'#64d7c9'],[mean,'#f9c678']])el('polyline',{points:series.map((v,i)=>v===null?'':X(i)+','+Y(v)).filter(Boolean).join(' '),fill:'none',stroke:color,'stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round'},svg);el('circle',{cx:X(n-1),cy:Y(xs.at(-1)),r:5,fill:'#64d7c9',stroke:'#141e2c','stroke-width':2},svg)}
+period.addEventListener('change',render);q('next').addEventListener('click',()=>{if(n<160)n++;render()});q('reset').addEventListener('click',()=>{n=76;period.value='20';render()});render();
+</script>
+</html>
